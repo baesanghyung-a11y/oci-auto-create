@@ -8,6 +8,7 @@ on:
 jobs:
   create-instance:
     runs-on: ubuntu-latest
+
     steps:
       - name: Install OCI CLI
         run: pip install oci-cli --quiet
@@ -38,10 +39,13 @@ jobs:
             --query 'data[0].id' \
             --raw-output 2>/dev/null)
           echo "IMAGE_ID=$IMAGE_ID" >> $GITHUB_ENV
+          echo "Found image: $IMAGE_ID"
 
       - name: Try to Launch Instance
         id: launch
         run: |
+          echo "Attempting to create instance at $(date)"
+
           RESULT=$(oci compute instance launch \
             --compartment-id "${{ secrets.OCI_TENANCY }}" \
             --availability-domain "FoNV:AP-CHUNCHEON-1-AD-1" \
@@ -54,7 +58,9 @@ jobs:
             --ssh-authorized-keys-file <(echo '${{ secrets.SSH_PUBLIC_KEY }}') \
             --display-name "a1flex-always-free" \
             2>&1) || true
+
           echo "$RESULT"
+
           if echo "$RESULT" | grep -q "ocid1.instance"; then
             echo "success=true" >> $GITHUB_OUTPUT
           else
@@ -64,20 +70,7 @@ jobs:
       - name: Send Telegram Notification
         if: steps.launch.outputs.success == 'true'
         run: |
+          MSG="OCI A1.Flex instance created! Please disable this workflow."
           curl -s -X POST "https://api.telegram.org/bot${{ secrets.TELEGRAM_BOT_TOKEN }}/sendMessage" \
             -d chat_id="${{ secrets.TELEGRAM_CHAT_ID }}" \
-            -d "text=OCI A1.Flex 인스턴스 생성 성공! 워크플로우를 비활성화하세요."
-
-      - name: Create Issue on Success
-        if: steps.launch.outputs.success == 'true'
-        uses: actions/github-script@v7
-        with:
-          script: |
-            github.rest.issues.create({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              title: 'OCI 인스턴스 생성 성공!',
-              body: `생성 시간: ${new Date().toISOString()}
-
-워크플로우를 비활성화하세요!`
-            })
+            -d "text=$MSG"
