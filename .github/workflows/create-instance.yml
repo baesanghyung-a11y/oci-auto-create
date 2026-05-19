@@ -50,7 +50,7 @@ jobs:
             --compartment-id "${{ secrets.OCI_TENANCY }}" \
             --availability-domain "FoNV:AP-CHUNCHEON-1-AD-1" \
             --shape "VM.Standard.A1.Flex" \
-            --shape-config '{"ocpus": 4, "memoryInGBs": 24}' \
+            --shape-config '{"ocpus": 2, "memoryInGBs": 12}' \
             --subnet-id "${{ secrets.OCI_SUBNET }}" \
             --image-id "$IMAGE_ID" \
             --assign-public-ip true \
@@ -70,7 +70,7 @@ jobs:
       - name: Send Telegram Notification
         if: steps.launch.outputs.success == 'true'
         run: |
-          MSG="OCI A1.Flex instance created! Please disable this workflow."
+          MSG="OCI A1.Flex 2OCPU/12GB instance created! Please disable this workflow."
           curl -s -X POST "https://api.telegram.org/bot${{ secrets.TELEGRAM_BOT_TOKEN }}/sendMessage" \
             -d chat_id="${{ secrets.TELEGRAM_CHAT_ID }}" \
             -d "text=$MSG"
